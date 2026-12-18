@@ -15,8 +15,6 @@ export const TOUR_TEXTS = {
   steps: [
     { target: 'chat', title: 'Tu analista, con cifras verificadas', body: 'Escribí, dictá o adjuntá una captura. Calcula con herramientas y marca qué números pudo comprobar.',
       chips: ['Analizar una acción', 'Dictar una pregunta', 'Leer la captura de tu broker'] },
-    { target: 'market', title: 'El mercado de un vistazo', body: 'Índices, dólar, cripto y titulares de fuentes públicas. Algunos datos pueden tener demora.',
-      chips: ['Ver el dólar y la brecha', 'Abrir un gráfico técnico', 'Buscar cualquier activo'] },
     { target: 'radar', title: 'Termómetro de tensión', body: 'Cuenta cuántas señales de estrés se cumplen hoy en el S&P 500. No predice precios: muestra si el mercado está nervioso.',
       chips: ['Ver las cuatro señales', 'Comparar con la historia', 'Mirarlo en cada activo'] },
     { target: 'portfolio', title: 'Tu cartera, en tu teléfono', body: 'Cargala a mano, con un archivo o con una captura del broker. Los datos no salen de tu dispositivo.',

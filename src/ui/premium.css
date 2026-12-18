@@ -339,3 +339,21 @@
 .rc-input { font-family: 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
 .af-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; margin: 16px 0; } .af-or::before, .af-or::after { content: ''; flex: 1; height: 1px; background: var(--line-2); }
 .about-dev { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-2); font-weight: 700; margin: -4px 0 6px; }
+
+/* ---------- Safe area: barra de estado y barra de navegación de Android ---------- */
+:root {
+  /* El mayor entre lo que inyecta Capacitor y lo que reporta el WebView: así nunca queda en 0 si uno de los dos falla. */
+  --sb-safe: max(var(--sb), env(safe-area-inset-bottom, 0px));
+  --st-safe: max(var(--st), env(safe-area-inset-top, 0px));
+  /* Espacio al final de todo contenido que scrollea: barra de pestañas + inset inferior + aire. */
+  --content-bottom: calc(var(--tabbar-h) + var(--sb-safe) + 36px);
+}
+/* Máscara fija: al scrollear, el texto se corta limpio debajo de la barra de estado en vez de mezclarse con la hora y los íconos. */
+.app::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: var(--st-safe); background: var(--bg); z-index: 5; pointer-events: none; }
+.view { padding-bottom: var(--content-bottom); scroll-padding-top: var(--st-safe); scroll-padding-bottom: var(--content-bottom); }
+.view.chat-view { padding-bottom: 0; }
+.ov-body { padding-bottom: calc(var(--sb-safe) + 28px); }
+.sheet.sheet-full { padding-bottom: calc(var(--sb-safe) + 28px); }
+.auth-flow { padding-bottom: calc(var(--sb-safe) + 24px); }
+.composer, .dict { margin-bottom: calc(var(--tabbar-h) + var(--sb-safe) + 22px); }
+.toast { bottom: calc(var(--tabbar-h) + var(--sb-safe) + 28px); }

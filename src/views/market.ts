@@ -3,7 +3,7 @@ import { firstName } from '../persona';
 import { greeting } from '../ui/format';
 import type { Ctx, View } from '../ctx';
 import { fetchDolares, fetchInflacion, fetchRiesgoPais, withBrecha } from '../data/argentina';
-import { fetchFearGreed, fetchIndices, fetchWorldGroup, type FearGreed, type QuoteCard, type WorldGroup } from '../data/market';
+import { fetchFearGreed, fetchIndices, fetchWorldGroup, keyIndices, withData, type FearGreed, type QuoteCard, type WorldGroup } from '../data/market';
 import { fetchHeadlines, type Headline, type Region } from '../data/news';
 import { fetchMovers, MOVER_KINDS, type Mover, type MoverKind } from '../yahoo';
 import { getCache, setCache } from '../ui/cache';
@@ -98,7 +98,7 @@ export function createMarketView(ctx: Ctx): View {
   /** Filas de cotizaciones (índices, divisas, cripto…): ícono, nombre, mini gráfico, precio y variación. */
   function renderCards(targetId: string, list: QuoteCard[]) {
     q(targetId).innerHTML = '';
-    for (const i of list) {
+    for (const i of withData(list)) {
       const row = h('button', { class: 'qrow2 idx', attrs: { 'aria-label': i.name } });
       const inv = INVERTED.has(i.symbol);
       row.innerHTML = `${assetIcon(i.symbol, { style: 'width:30px;height:30px;font-size:10px;flex:none' })}<div class="nm"><b>${esc(i.name)}</b><span data-notrans>${esc(i.symbol.replace(/^\^/, ''))}</span></div>` + (i.price === null
@@ -108,7 +108,11 @@ export function createMarketView(ctx: Ctx): View {
       q(targetId).append(row);
     }
   }
-  const renderIndices = (list: QuoteCard[]) => renderCards('m-indices', list);
+  const renderIndices = (list: QuoteCard[]) => {
+    const rows = keyIndices(list);
+    renderCards('m-indices', rows);
+    q('m-indices').closest<HTMLElement>('.section')!.hidden = !rows.length;
+  };
 
   function renderArgentina(d: { dol: ReturnType<typeof withBrecha> | null; rp: { valor: number; fecha: string } | null; inf: Awaited<ReturnType<typeof fetchInflacion>> | null }) {
     const box = q('m-ar');
@@ -123,7 +127,6 @@ export function createMarketView(ctx: Ctx): View {
     if (d.rp) rows.push(krow(t('Riesgo país'), `${t('al')} ${fmtDate(d.rp.fecha)}`, `${fmtNum(d.rp.valor, 0)} <small class="muted">pb</small>`));
     const m = d.inf?.mensual, a = d.inf?.interanual;
     if (m || a) rows.push(krow(t('Inflación'), a ? `${fmtNum(a.valor, 1)}% ${t('interanual')}` : (m?.fecha ?? ''), `${m ? fmtNum(m.valor, 1) + '%' : '—'} <small class="muted">${esc(t('mens.'))}</small>`));
-    bento.setDolar(d.dol?.find((x) => x.casa === 'blue')?.venta ?? null);
     box.innerHTML = rows.length ? `<div class="qlist">${rows.join('')}</div>` : errorBox('No se pudieron cargar los datos de Argentina.', 'ar');
     const tm = d.dol?.map((x) => x.fecha).filter(Boolean).sort().pop();
     q('m-ar-time').textContent = tm ? timeAgo(tm) : '';
@@ -198,7 +201,7 @@ export function createMarketView(ctx: Ctx): View {
       return l;
     }, (l) => renderCards('m-world', l), () => { q('m-world').innerHTML = errorBox('No se pudieron cargar estos mercados.', 'world'); }, force, () => g === worldGroup);
   };
-  const loadIndices = (force: boolean) => load('indices', fetchIndicesOk, (l) => { renderHero(l); renderIndices(l); bento.setQuotes(l); },
+  const loadIndices = (force: boolean) => load('indices', fetchIndicesOk, (l) => { renderHero(l); renderIndices(l); },
     () => { q('m-indices').innerHTML = errorBox('No se pudieron cargar los índices.', 'idx'); }, force);
   const loadAr = (force: boolean) => load('argentina', async () => {
     const [dol, rp, inf] = await Promise.all([fetchDolares().then(withBrecha, () => null), fetchRiesgoPais().catch(() => null), fetchInflacion().catch(() => null)]);

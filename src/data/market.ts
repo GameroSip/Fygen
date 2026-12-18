@@ -16,7 +16,7 @@ export interface QuoteCard {
 /** Cotización + mini-gráfico (cierres diarios del último mes). */
 export async function fetchQuoteCard(symbol: string, name?: string, range = '1mo'): Promise<QuoteCard> {
   try {
-    const ch = await fetchChart(symbol, range, '1d');
+    const ch = await fetchChart(symbol, range, '1d', true);
     const closes = ch.bars.map((b) => b.c);
     if (!closes.length) throw new Error('sin datos');
     const last = closes[closes.length - 1];
@@ -61,3 +61,10 @@ export async function fetchFearGreed(): Promise<FearGreed> {
   const label = String(d.value_classification ?? '');
   return { value, label, labelEs: FNG_ES[label.toLowerCase()] ?? label, ts: d.timestamp ? Number(d.timestamp) * 1000 : null };
 }
+
+/** Filas que se muestran en una lista de cotizaciones: las que no tienen dato se ocultan (nada de filas rotas "No disponible"). */
+export const withData = (list: QuoteCard[]): QuoteCard[] => list.filter((i) => i.price !== null);
+
+/** Índices y activos clave sin repetir lo que ya está arriba (S&P 500 en el resumen) ni en las pestañas de Mercados del mundo (Bitcoin, oro, petróleo). */
+const SHOWN_ELSEWHERE = new Set(['^GSPC', 'BTC-USD', 'GC=F', 'CL=F']);
+export const keyIndices = (list: QuoteCard[]): QuoteCard[] => withData(list).filter((i) => !SHOWN_ELSEWHERE.has(i.symbol));

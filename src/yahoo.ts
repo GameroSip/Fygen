@@ -115,7 +115,11 @@ export interface ChartData {
   dividends: Array<{ t: number; amount: number }>;
 }
 
-export async function fetchChart(symbol: string, range: string, interval: string): Promise<ChartData> {
+/**
+ * `lenient`: acepta velas con solo cierre (apertura/máximo/mínimo vacíos, como manda Yahoo para algunos índices, p. ej. ^MERV)
+ * completándolas con el cierre. Es para tarjetas de cotización; los análisis técnicos usan el modo estricto.
+ */
+export async function fetchChart(symbol: string, range: string, interval: string, lenient = false): Promise<ChartData> {
   const j = await plainJson(Q2, `/v8/finance/chart/${encodeURIComponent(symbol)}`,
     { range, interval, includePrePost: false, events: 'div,splits' }, `chart de ${symbol}`);
   const res = j?.chart?.result?.[0];
@@ -130,8 +134,8 @@ export async function fetchChart(symbol: string, range: string, interval: string
   const bars: Bar[] = [];
   ts.forEach((t, i) => {
     const c = q.close?.[i], o = q.open?.[i], h = q.high?.[i], l = q.low?.[i];
-    if (num(c) && num(o) && num(h) && num(l)) {
-      bars.push({ t, o, h, l, c, v: num(q.volume?.[i]) ? q.volume[i] : 0, adjc: num(adj?.[i]) ? (adj as number[])[i] : null });
+    if (num(c) && (lenient || (num(o) && num(h) && num(l)))) {
+      bars.push({ t, o: num(o) ? o : c, h: num(h) ? h : c, l: num(l) ? l : c, c, v: num(q.volume?.[i]) ? q.volume[i] : 0, adjc: num(adj?.[i]) ? (adj as number[])[i] : null });
     }
   });
   const dividends = Object.values(res.events?.dividends ?? {}).map((d: any) => ({ t: d.date, amount: d.amount }));

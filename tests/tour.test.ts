@@ -25,8 +25,8 @@ describe('recorrido interactivo del inicio', () => {
     let prev = 0; for (let x = 0.05; x <= 1; x += 0.05) { const y = ease(x); expect(y).toBeGreaterThanOrEqual(prev - 1e-9); expect(y).toBeLessThanOrEqual(1 + 1e-9); prev = y; }
     expect(ease(0.5)).toBeGreaterThan(0.8);
   });
-  it('cinco pasos con 2 o 3 cosas concretas cada uno, uno por tarjeta del menú', () => {
-    expect(TOUR_TEXTS.steps.map((s) => s.target)).toEqual(['chat', 'market', 'radar', 'portfolio', 'calc']);
+  it('cuatro pasos con 2 o 3 cosas concretas cada uno, uno por tarjeta del menú', () => {
+    expect(TOUR_TEXTS.steps.map((s) => s.target)).toEqual(['chat', 'radar', 'portfolio', 'calc']);
     for (const s of TOUR_TEXTS.steps) { expect(s.chips.length).toBeGreaterThanOrEqual(2); expect(s.chips.length).toBeLessThanOrEqual(3); }
   });
   it('ni el menú ni el recorrido prometen tiempo real, asesoramiento ni nada de lo prohibido', () => {

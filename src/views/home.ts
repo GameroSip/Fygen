@@ -1,4 +1,4 @@
-// Menú de inicio "Bento": cinco accesos grandes arriba de Mercados (Analista IA, Mercado, Termómetro de tensión, Mi cartera, Calculadora).
+// Menú de inicio "Bento": cuatro accesos grandes arriba de Mercados (Analista IA, Termómetro de tensión, Mi cartera, Calculadora).
 // Cada tarjeta lleva data-tour para el recorrido interactivo (src/tour.ts). Los datos de mercado los pasa la pantalla Mercados
 // cuando ya los cargó (no se piden dos veces); el termómetro se calcula con las ruedas diarias del SPY, una vez por sesión.
 import type { Ctx } from '../ctx';
@@ -8,7 +8,6 @@ import type { StressLevel } from '../stress';
 import { fetchChart } from '../yahoo';
 import { t } from '../i18n';
 import { esc, h } from '../ui/dom';
-import { dirClass, fmtNum, fmtPct, fmtPrice } from '../ui/format';
 import { icon } from '../ui/icons';
 import { dialSvg, FILLED } from '../ui/stressCard';
 import { openCalculator } from './calculator';
@@ -17,7 +16,6 @@ import { openCalculator } from './calculator';
 export const HOME_TEXTS = {
   chatEyebrow: 'Analista IA', verified: 'Cifras verificadas', chatTitle: 'Preguntá lo que quieras sobre mercados y tu cartera',
   chatPlaceholder: 'Preguntale al analista…', voice: 'Dictar', attach: 'Adjuntar',
-  marketEyebrow: 'Mercado y activos', marketFoot: 'Cotizaciones, dólar y gráficos técnicos',
   radarEyebrow: 'Termómetro de tensión', radarSub: 'S&P 500 (SPY) · ruedas diarias', radarWait: 'Calculando…', radarOff: 'Sin datos por ahora',
   portEyebrow: 'Mi cartera', portEmpty: 'Cargá tu primera posición', portOne: '1 posición', portMany: '{n} posiciones', portLocal: 'Se guarda solo en tu teléfono',
   portShot: 'Captura del broker', portPdf: 'Informe PDF',
@@ -27,10 +25,6 @@ export const homeTexts = (): string[] => Object.values(HOME_TEXTS);
 
 export interface Bento {
   el: HTMLElement;
-  /** Índices ya cargados por Mercados (se usan S&P 500 y Bitcoin si están). */
-  setQuotes(list: Array<{ symbol: string; name: string; price: number | null; changePct: number | null }>): void;
-  /** Dólar blue (venta) ya cargado por Mercados. */
-  setDolar(venta: number | null): void;
   /** Al volver a la pantalla: refresca el resumen de cartera. */
   refresh(): void;
 }
@@ -45,11 +39,6 @@ export function createBento(ctx: Ctx): Bento {
       <div class="bt-row"><span class="bt-eye">${icon('sparkles', 14)} ${hx('chatEyebrow')}</span><span class="bt-badge">${icon('badgeCheck', 12)} ${hx('verified')}</span></div>
       <h3 class="bt-h">${hx('chatTitle')}</h3>
       <span class="bt-pill"><span class="bt-ph">${hx('chatPlaceholder')}</span><span class="bt-ic" data-act="mic" role="button" aria-label="${hx('voice')}">${icon('mic', 17)}</span><span class="bt-ic" data-act="clip" role="button" aria-label="${hx('attach')}">${icon('paperclip', 17)}</span></span>
-    </button>
-    <button class="bt bt-market" data-tour="market" style="--i:1" aria-label="${hx('marketEyebrow')}">
-      <span class="bt-eye">${icon('lineChart', 14)} ${hx('marketEyebrow')}</span>
-      <div class="bt-quotes" id="bt-quotes">${['S&P 500', t('Dólar blue'), 'Bitcoin'].map((n) => `<div class="bt-q"><span>${esc(n)}</span><b class="num">—</b><i></i></div>`).join('')}</div>
-      <span class="bt-foot">${hx('marketFoot')}</span>
     </button>
     <button class="bt bt-radar" data-tour="radar" style="--i:2" aria-label="${hx('radarEyebrow')}">
       <span class="bt-eye">${icon('radar', 14)} ${hx('radarEyebrow')}</span>
@@ -81,27 +70,11 @@ export function createBento(ctx: Ctx): Bento {
       else document.querySelector<HTMLTextAreaElement>('#c-in')?.focus();
     }, 60);
   };
-  $('.bt-market').onclick = () => document.querySelector('#m-indices')?.closest('.section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   $('.bt-radar').onclick = () => ctx.openAsset('SPY', 'S&P 500 (SPY)', 'market');
   $('.bt-port').onclick = () => ctx.go('portfolio');
   $('.bt-calc').onclick = () => ctx.layer((done) => openCalculator(ctx, null, done));
 
   // ---- datos
-  const rows = () => [...el.querySelectorAll<HTMLElement>('.bt-q')];
-  const paint = (row: HTMLElement | undefined, value: string, pct: number | null | undefined) => {
-    if (!row) return;
-    row.querySelector('b')!.textContent = value;
-    const i = row.querySelector('i')!;
-    i.className = pct === undefined || pct === null ? '' : dirClass(pct);
-    i.textContent = pct === undefined || pct === null ? '' : fmtPct(pct);
-  };
-  function setQuotes(list: Parameters<Bento['setQuotes']>[0]) {
-    const sp = list.find((q) => q.symbol === '^GSPC'), btc = list.find((q) => q.symbol === 'BTC-USD');
-    if (sp?.price != null) paint(rows()[0], fmtNum(sp.price, 0), sp.changePct);
-    if (btc?.price != null) paint(rows()[2], fmtNum(btc.price, 0), btc.changePct);
-  }
-  function setDolar(v: number | null) { if (v) paint(rows()[1], fmtPrice(v, 'ARS'), null); }
-
   function refresh() {
     const n = loadPortfolio().length;
     $('#bt-port-n').textContent = n === 0 ? t(HOME_TEXTS.portEmpty) : n === 1 ? t(HOME_TEXTS.portOne) : t(HOME_TEXTS.portMany).replace('{n}', String(n));
@@ -125,5 +98,5 @@ export function createBento(ctx: Ctx): Bento {
 
   refresh();
   void loadRadar();
-  return { el, setQuotes, setDolar, refresh };
+  return { el, refresh };
 }

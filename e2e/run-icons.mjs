@@ -30,7 +30,8 @@ check('y los que funcionaron siguen mostrándose', ic.AAPL?.ok && ic['BTC-USD']?
 // Mercados: las tarjetas de índices y la sección "Mercados del mundo" llevan ícono
 await tab(p, 'market'); await sleep(2500);
 const idx = await p.$$eval('#m-indices .aico', (e) => e.map((x) => x.dataset.sym + ':' + x.querySelector('.aico-t')?.textContent));
-check('las tarjetas de índices muestran su bandera (S&P 500 y Nasdaq: EE.UU.; Merval: Argentina)', idx.some((t) => t === '^GSPC:🇺🇸') && idx.some((t) => t === '^MERV:🇦🇷'), JSON.stringify(idx));
+check('las tarjetas de índices muestran su bandera (Nasdaq: EE.UU.; Merval: Argentina)', idx.some((t) => t === '^IXIC:🇺🇸') && idx.some((t) => t === '^MERV:🇦🇷'), JSON.stringify(idx));
+check('Índices y activos clave no repite lo del resumen ni de las pestañas (S&P 500, Bitcoin, oro, petróleo)', !idx.some((t) => /^(\^GSPC|BTC-USD|GC=F|CL=F):/.test(t)), JSON.stringify(idx));
 const wIdx = await p.$$eval('#m-world .aico', (e) => e.map((x) => x.dataset.sym));
 check('"Mercados del mundo" abre con índices de Europa, Asia y América', ['^FTSE', '^GDAXI', '^N225', '^HSI', '^BVSP'].every((s) => wIdx.includes(s)), JSON.stringify(wIdx));
 await p.evaluate(() => document.querySelector('#m-seg-world [data-g="crypto"]').click()); await sleep(2500);

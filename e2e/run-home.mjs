@@ -11,9 +11,9 @@ for (const [w, hh, theme, motion] of [[412, 915, 'dark', true], [360, 740, 'ligh
   await sleep(2600);
   const b = await p.evaluate(() => ({ n: [...document.querySelectorAll('.bento [data-tour]')].map((e) => e.dataset.tour), over: [...document.querySelectorAll('.bento *')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 0.5 || r.left < -0.5); }).length,
     q: document.querySelector('#bt-quotes')?.textContent ?? '', lv: document.querySelector('#bt-lv')?.textContent, port: document.querySelector('#bt-port-n')?.textContent }));
-  check(`${tag}: el inicio tiene las 5 tarjetas (chat, market, radar, portfolio, calc)`, b.n.join() === 'chat,market,radar,portfolio,calc', b.n.join());
+  check(`${tag}: el inicio tiene las 4 tarjetas (chat, radar, portfolio, calc)`, b.n.join() === 'chat,radar,portfolio,calc', b.n.join());
   check(`${tag}: nada del menú se sale de la pantalla`, b.over === 0, `${b.over} elementos`);
-  check(`${tag}: el menú muestra cotizaciones ya cargadas`, /\d/.test(b.q), b.q);
+  check(`${tag}: el menú ya no repite cotizaciones (están en Mercados)`, b.q === '', b.q);
   check(`${tag}: el termómetro calcula un nivel o avisa que no hay datos`, !!b.lv && b.lv !== 'Calculando…', b.lv);
   await shot(p, `H1-inicio-${tag}`);
   check(`${tag}: el recorrido NO se lanza solo en pruebas automatizadas`, !(await p.$('.tour')));
@@ -22,7 +22,7 @@ for (const [w, hh, theme, motion] of [[412, 915, 'dark', true], [360, 740, 'ligh
   await p.evaluate(() => document.querySelector('#s-tour').click());
   await p.waitForSelector('.tour.tour-in', { timeout: 4000 }).catch(() => {});
   check(`${tag}: "Repetir recorrido" vuelve al inicio y abre el recorrido`, await p.evaluate(() => !!document.querySelector('.tour') && !document.querySelector('#view-market').classList.contains('hide')));
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
     await sleep(motion ? 1300 : 700);
     const s = await p.evaluate(() => {
       const card = document.querySelector('.tour-card').getBoundingClientRect(), tgt = document.querySelector('.tour-active-target'), hole = document.querySelector('.tour-hole');
@@ -32,7 +32,7 @@ for (const [w, hh, theme, motion] of [[412, 915, 'dark', true], [360, 740, 'ligh
         holeOk: !!r && Math.abs(hx - (r.left - 6)) < 2 && Math.abs(hy - (r.top - 6)) < 2 && Math.abs(hw - (r.width + 12)) < 2 && Math.abs(hh2 - (r.height + 12)) < 2,
         chips: document.querySelectorAll('.tour-chips span').length, next: document.querySelector('.tour-next').textContent, prevDis: document.querySelector('.tour-prev').disabled };
     });
-    check(`${tag} paso ${i + 1}: contador ${String(i + 1).padStart(2, '0')} / 05 sobre "${s.target}"`, s.count === `${String(i + 1).padStart(2, '0')} / 05` && s.target === ['chat', 'market', 'radar', 'portfolio', 'calc'][i], `${s.count} ${s.target}`);
+    check(`${tag} paso ${i + 1}: contador ${String(i + 1).padStart(2, '0')} / 04 sobre "${s.target}"`, s.count === `${String(i + 1).padStart(2, '0')} / 04` && s.target === ['chat', 'radar', 'portfolio', 'calc'][i], `${s.count} ${s.target}`);
     check(`${tag} paso ${i + 1}: el recorte coincide con la tarjeta enfocada`, s.holeOk);
     check(`${tag} paso ${i + 1}: la explicación entra entera en la pantalla`, s.cardTop >= 0 && s.cardBottom <= s.vh, `${Math.round(s.cardTop)}..${Math.round(s.cardBottom)} de ${s.vh}`);
     check(`${tag} paso ${i + 1}: 2 o 3 cosas concretas y botones correctos`, s.chips >= 2 && s.chips <= 3 && s.prevDis === (i === 0) && s.next === (i === 4 ? 'Empezar' : 'Siguiente'), JSON.stringify(s));
@@ -50,7 +50,7 @@ for (const [w, hh, theme, motion] of [[412, 915, 'dark', true], [360, 740, 'ligh
       check(`${tag}: deslizar a la izquierda avanza`, c.startsWith('04'), c); i++;
       await shot(p, `H2-paso${i + 1}-${tag}`);
     }
-    if (i < 4) await p.evaluate(() => document.querySelector('.tour-next').click());
+    if (i < 3) await p.evaluate(() => document.querySelector('.tour-next').click());
   }
   await p.evaluate(() => document.querySelector('.tour-next').click()); await sleep(600);
   const end = await p.evaluate(() => ({ gone: !document.querySelector('.tour'), saved: localStorage.getItem('finagent_home_tour_v1'), active: document.querySelectorAll('.tour-active-target').length }));
